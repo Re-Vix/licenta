@@ -1,45 +1,113 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-import { Platform } from 'react-native';
+import { Tabs } from "expo-router"
+import { Ionicons } from "@expo/vector-icons"
+import { Text } from "react-native"
+import { useEffect, useState } from "react"
+import * as Location from "expo-location"
 
-import { HapticTab } from '@/components/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import TabBarBackground from '@/components/ui/TabBarBackground';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function TabsLayout() {
 
-  return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: 'absolute',
-          },
-          default: {},
-        }),
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-        }}
-      />
-    </Tabs>
-  );
+    const [location, setLocation] = useState<Location.LocationObject | null>(null);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+    useEffect(() => {
+        async function getCurrentLocation() {
+
+            let { status } = await Location.requestForegroundPermissionsAsync();
+            if (status !== 'granted') {
+                setErrorMsg('Permission to access location was denied');
+                return;
+            }
+
+            let location = await Location.getCurrentPositionAsync({});
+            setLocation(location);
+            // console.log(location);
+        }
+
+        getCurrentLocation();
+
+    }, []);
+
+
+
+    if (errorMsg) {
+        return <Text className="text-center text-3xl font-bold text-red-600 mt-12">{errorMsg}</Text>
+    }
+
+    if (!location) {
+        return <Text className="text-center text-3xl mt-12">Loading...</Text>
+    }
+
+
+    return (
+        <Tabs
+            screenOptions={{
+                headerShown: false,
+                tabBarStyle: {
+                    borderTopWidth: 1,
+                    borderTopColor: "#EF5A5A",
+                    padding: 4,
+                    height: 70
+                },
+                sceneStyle: {
+                    backgroundColor: "#fff",
+                    paddingVertical: 32,
+                    paddingHorizontal: 12
+                }
+            }}
+        >
+            <Tabs.Screen
+                initialParams={{ location: JSON.stringify(location) }}
+                name="home"
+                options={{
+                    title: "Home",
+                    tabBarIcon: ({ focused, color }) => (
+                        <Ionicons name="home"
+                            size={24}
+                            color={focused ? "#EF5A5A" : "#cecece"}
+                        />
+                    ),
+                    tabBarLabel: ({ focused }) => (
+                        <Text className={`text-sm text-${focused ? "black" : "gray-400"}`}>
+                            Home
+                        </Text>
+                    )
+                }} />
+
+            <Tabs.Screen
+                initialParams={{ location: JSON.stringify(location) }}
+                name="explore"
+                options={{
+                    title: "Explore",
+                    tabBarIcon: ({ focused, color }) => (
+                        <Ionicons name="globe-outline"
+                            size={24}
+                            color={focused ? "#EF5A5A" : "#cecece"}
+                        />
+                    ),
+                    tabBarLabel: ({ focused }) => (
+                        <Text className={`text-sm text-${focused ? "black" : "gray-400"}`}>
+                            Explore
+                        </Text>
+                    )
+                }} />
+
+            <Tabs.Screen
+                name="user"
+                options={{
+                    title: "User",
+                    tabBarIcon: ({ focused, color }) => (
+                        <Ionicons name="man"
+                            size={24}
+                            color={focused ? "#EF5A5A" : "#cecece"}
+                        />
+                    ),
+                    tabBarLabel: ({ focused }) => (
+                        <Text className={`text-sm text-${focused ? "black" : "gray-400"}`}>
+                            User
+                        </Text>
+                    )
+                }} />
+        </Tabs>
+    );
 }
