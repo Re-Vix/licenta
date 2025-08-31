@@ -1,20 +1,21 @@
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { Account, Client, Databases, OAuthProvider } from 'react-native-appwrite';
+import { Account, Avatars, Client, Databases, OAuthProvider } from 'react-native-appwrite';
 import { makeRedirectUri } from "expo-auth-session"
+import axios from 'axios';
 
 export const client = new Client()
     .setEndpoint("https://fra.cloud.appwrite.io/v1")
     .setProject('68932cf00020cd859be4')
     .setPlatform('com.licenta');
 
-
+export const avatar = new Avatars(client);
 
 export const database = new Databases(client);
 export const account = new Account(client);
 export const databaseId = "68aae2ac003130e751fc"
 export const reviewsCollectionId = "68aae2b90005bc4da941"
-
+export const favoritesCollectionId = "68ad8be000337a46ea9f"
 
 export async function handleSignInGoogle() {
     try {

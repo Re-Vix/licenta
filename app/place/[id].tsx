@@ -4,11 +4,12 @@ import { useLocalSearchParams } from 'expo-router'
 import axios from 'axios'
 import { useWindowDimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { database, databaseId, reviewsCollectionId } from '@/backend/appwrite'
+import { database, databaseId, reviewsCollectionId, account, favoritesCollectionId } from '@/backend/appwrite'
 import { ID, Query } from 'react-native-appwrite'
 import { router } from 'expo-router'
 import { GoogleMaps } from 'expo-maps'
 import { GoogleMapsMapType } from 'expo-maps/build/google/GoogleMaps.types'
+import { useFocusEffect } from 'expo-router'
 
 const place = () => {
     const { width, height } = useWindowDimensions();
@@ -17,7 +18,9 @@ const place = () => {
     const [photos, setPhotos] = useState<any>([])
     const [place, setPlace] = useState<any | null>(null)
     const API_KEY = "AIzaSyCqrK2cO7ZomMsqNsHQQxJJ5aPquqaS-Qo"
-
+    const [isFavorite, setIsFavorite] = useState(false)
+    const [favoriteId, setFavoriteId] = useState("")
+    const [accountId, setAccountId] = useState("")
 
     const truncate = (str: string, max: number, len: number) => {
         return str.length > max ? str.substring(0, len) + "..." : str;
@@ -29,21 +32,23 @@ const place = () => {
     }
 
 
-    useEffect(() => {
-        const fetchPlace = async () => {
-            try {
-                const response = await axios.get("https://maps.googleapis.com/maps/api/place/details/json?place_id=" + id + "&key=" + API_KEY)
+    useFocusEffect(
+        React.useCallback(() => {
+            const fetchPlace = async () => {
+                try {
+                    const response = await axios.get("https://maps.googleapis.com/maps/api/place/details/json?place_id=" + id + "&key=" + API_KEY)
 
-                setPlace(response.data.result)
-                console.log(response.data.result);
+                    setPlace(response.data.result)
+                    // console.log(response.data.result);
+                }
+                catch (err) {
+                    console.warn(err)
+                }
             }
-            catch (err) {
-                console.warn(err)
-            }
-        }
 
-        fetchPlace()
-    }, [])
+            fetchPlace()
+        }, [])
+    )
 
     useEffect(() => {
         try {
@@ -87,13 +92,13 @@ const place = () => {
         if (rating !== "n/a") {
             for (let i = 0; i < 5; i++) {
                 if (i < Math.floor(rating)) {
-                    result.push(<View className='relative'>
+                    result.push(<View className='relative' key={i}>
                         <Ionicons name="star" size={size} color="yellow" />
                         <Ionicons name="star-outline" size={size + 1} color={"black"} className='absolute bottom-0 left-0' />
                     </View>)
                 }
                 else {
-                    result.push(<Ionicons name="star-outline" size={size + 1} color={"black"} />)
+                    result.push(<Ionicons name="star-outline" size={size + 1} color={"black"} key={i} />)
                 }
             }
             return result
@@ -138,13 +143,20 @@ const place = () => {
     }, [place])
 
 
+
+
+
     const ReviewComponent = (review: any) => {
         // console.log(review.review);
         review = review.review
         return (
-            <View className='flex flex-col justify-between border border-black rounded-lg px-3 py-2 mb-5'>
+            <TouchableOpacity className='flex flex-col justify-between border border-black rounded-lg px-3 py-2'
+                onPress={() => {
+                    console.log(review.$id);
+                    router.navigate(`/review/${review.$id}`)
+                }}>
                 <View className='flex flex-row justify-between items-center py-2'>
-                    <Text className='text-xl font-bold'>{truncate(review.user_name, 20, 17)}</Text>
+                    <Text className='text-xl font-bold'>{review.anon ? "Anonymous" : truncate(review.user_name, 20, 17)}</Text>
                     <View className='w-1/2 flex flex-row justify-evenly items-center'>
                         <Text className='text-lg font-bold'>{review.total_score} / 5</Text>
                         <View className='flex flex-row gap-1'>
@@ -154,7 +166,7 @@ const place = () => {
                 </View>
                 <View className='flex flex-row justify-evenly mt-2 border border-black rounded-lg'>
                     <View className='flex flex-col gap-1 justify-center items-center font-semibold text-lg p-2 rounded-lg w-1/3'>
-                        <Text>Atmosphere</Text>
+                        <Text>Atmosphere:</Text>
                         <Text>{review.atmosphere_score} / 5</Text>
                     </View>
 
@@ -169,8 +181,81 @@ const place = () => {
                     </View>
                 </View>
                 <Text className='text-sm py-3'>{review.message}</Text>
-            </View>
+            </TouchableOpacity>
         )
+    }
+
+
+
+
+
+
+
+    const [reviewDetailsSwitch, setReviewDetailsSwitch] = useState(false)
+
+
+    //  Favorites
+
+    useEffect(() => {
+        const fetchAccount = async () => {
+            const user = await account.get();
+            setAccountId(user.$id);
+            checkFavorite(user.$id);
+        };
+
+        fetchAccount();
+    }, []);
+
+
+    const checkFavorite = async (user_id: string) => {
+        // console.log(user_id);
+        try {
+            const response = await database.listDocuments(
+                databaseId,
+                favoritesCollectionId,
+                [
+                    Query.equal('place_id', id),
+                    Query.equal('user_id', user_id)
+                ]
+            )
+            if (response.documents.length > 0) {
+                // console.log("yes");
+                setIsFavorite(true)
+                setFavoriteId(response.documents[0].$id)
+            }
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
+
+    const handleFavorite = async () => {
+        if (isFavorite) {
+            try {
+                await database.deleteDocument(databaseId, favoritesCollectionId, favoriteId)
+                setIsFavorite(false)
+                setFavoriteId('')
+            } catch (error) {
+                console.error(error)
+            }
+        } else {
+            try {
+                const response = await database.createDocument(
+                    databaseId,
+                    favoritesCollectionId,
+                    ID.unique(),
+                    {
+                        place_id: id,
+                        user_id: accountId
+                    }
+                )
+                setIsFavorite(true)
+                setFavoriteId(response.$id)
+            } catch (error) {
+                console.error(error)
+            }
+        }
+        setIsFavorite(!isFavorite);
     }
 
 
@@ -180,11 +265,36 @@ const place = () => {
 
     if (!photos) return <Text>Loading...</Text>
 
+
+
+
+
+
+
+
+
+
+
+
+
     return (
         <View>
-            <TouchableOpacity className='absolute top-14 left-4 z-50 p-2 bg-white rounded-full' onPress={() => router.back()}>
-                <Ionicons name='arrow-back' color="black" size={32} />
-            </TouchableOpacity>
+
+            {/* TOP ACTIONS (BACK, FAVORITE, ADD REVIEW) */}
+
+            <View className='absolute top-14 px-5 z-50 flex flex-row justify-between items-center w-full'>
+                <TouchableOpacity onPress={() => router.back()}>
+                    <Ionicons name='arrow-back' color="black" size={33} className='p-2 bg-white rounded-full' />
+                </TouchableOpacity>
+
+                <TouchableOpacity className='relative' onPress={handleFavorite}>
+                    <Ionicons name='heart-outline' color="black" size={33} className='bg-white rounded-full z-0 p-2' />
+                    {
+                        isFavorite && <Ionicons name='heart' color="red" size={31} className="absolute p-2 z-10 top-0 left-0" />
+                    }
+                </TouchableOpacity>
+            </View>
+
 
             {/* PLACE NAME AND IMAGE SLIDER */}
 
@@ -199,9 +309,12 @@ const place = () => {
                     className='relative'
                 >
                     {
-                        photos && photos.map((photo: any, index: number) => (
-                            <Image source={{ uri: photo }} key={index} style={{ width: width, height: height * 0.3 }} className='mx-auto' />
-                        ))
+                        photos && photos.map((photo: any, index: number) => {
+                            // console.log(index);
+                            return (
+                                <Image source={{ uri: photo }} key={index} style={{ width: width, height: height * 0.3 }} className='mx-auto' />
+                            )
+                        })
                     }
 
                 </ScrollView>
@@ -230,58 +343,114 @@ const place = () => {
             </View>
 
 
-            {/* LOCATION MAP */}
 
-            <Text className='mt-6 text-center font-bold text-3xl'>Location</Text>
-
-
-            <GoogleMaps.View style={{ width: width * 0.9, height: height * 0.3, marginHorizontal: "auto" }}
-                pitch
-                cameraPosition={{
-                    coordinates: {
-                        latitude: place.geometry.location.lat,
-                        longitude: place.geometry.location.lng,
-                    },
-                    zoom: 13,
-                }}
-                properties={{
-                    mapType: GoogleMapsMapType.NORMAL,
-                    isMyLocationEnabled: true,
-                    maxZoomPreference: 16,
-                    minZoomPreference: 13,
-                    
-                }}
-                uiSettings={{
-                    compassEnabled: false,
-                    zoomControlsEnabled: false,
-                    scrollGesturesEnabled: false,
-                    tiltGesturesEnabled: false,
-                    myLocationButtonEnabled: false,
-                    zoomGesturesEnabled: true,
-                    rotationGesturesEnabled: false,
-                    scrollGesturesEnabledDuringRotateOrZoom: false,
-                }}
-            />
+            {/* REVIEWS AND DETAILS */}
 
 
+            <View className='flex flex-row justify-evenly items-center border-b border-black py-3'>
+                <TouchableOpacity onPress={() => setReviewDetailsSwitch(false)}>
+                    <Text className={`text-center font-bold text-3xl ` + (!reviewDetailsSwitch ? "underline" : "")}>Reviews</Text>
+                </TouchableOpacity>
+                <Text className='text-5xl text-center'>|</Text>
+                <TouchableOpacity onPress={() => setReviewDetailsSwitch(true)}>
+                    <Text className={`text-center font-bold text-3xl ` + (reviewDetailsSwitch ? "underline" : "")}>Details</Text>
+                </TouchableOpacity>
+            </View>
+
+            {
+                !reviewDetailsSwitch ?
+                    <ScrollView showsVerticalScrollIndicator={false}
+                        className='mt-6 mx-auto w-11/12 h-2/5'
+                        contentContainerClassName='flex flex-col items-center gap-5'
+                    >
+                        <TouchableOpacity className='w-full bg-red-400 py-2 rounded-full mx-auto'
+                            onPress={() => router.navigate(`/review/create?place_id=${place.place_id}&place_name=${place.name}`)} >
+                            <Text className='text-center text-3xl font-bold text-white'>Add a Review</Text>
+                        </TouchableOpacity>
+
+                        {
+                            reviews.length > 0 ? reviews.map((review: any) =>
+                            (
+                                <ReviewComponent review={review} key={review.$id} />
+                            )
+                            ) :
+                                <Text className='text-center font-bold text-2xl'>No Reviews Availible</Text>
+                        }
+                    </ScrollView>
 
 
-            <Text className='mt-6 text-center font-bold text-3xl'>Reviews</Text>
-            <ScrollView showsVerticalScrollIndicator={false}
-                className='mt-6 mx-auto w-11/12 h-2/5'
-            >
-                {
-                    reviews.length > 0 ? reviews.map((review: any, index: number) =>
-                    (
-                        <ReviewComponent review={review} key={index} />
-                    )
-                    ) :
-                        <Text className='text-center font-bold text-2xl'>No Reviews Availible</Text>
-                }
-            </ScrollView>
+                    :
+
+                    // DETAIL VIEW
+
+                    <ScrollView className='mt-6 mx-auto w-11/12 h-2/5 flex flex-col'
+                        showsVerticalScrollIndicator={false}
+                        contentContainerClassName='flex flex-col gap-3'
+                    >
+
+                        <Text>Address: {place.vicinity}</Text>
+
+                        <View>
+                            <Text>Working Hours: </Text>
+                            <View>
+                                {place.current_opening_hours?.weekday_text.map((day: any, index: number) => (
+                                    <Text key={index}>{day}</Text>
+                                ))}
+                            </View>
+                        </View>
+
+                        <GoogleMaps.View
+                            style={{ width: width * 0.9, height: height * 0.3, marginHorizontal: "auto", marginTop: 6 }}
+                            cameraPosition={{
+                                coordinates: {
+                                    latitude: place.geometry.location.lat,
+                                    longitude: place.geometry.location.lng,
+                                },
+                                zoom: 13,
+                            }}
+                            properties={{
+                                mapType: GoogleMapsMapType.NORMAL,
+                                isMyLocationEnabled: true,
+                                maxZoomPreference: 16,
+                                minZoomPreference: 13,
+
+                            }}
+                            uiSettings={{
+                                compassEnabled: false,
+                                zoomControlsEnabled: false,
+                                scrollGesturesEnabled: false,
+                                tiltGesturesEnabled: false,
+                                myLocationButtonEnabled: false,
+                                zoomGesturesEnabled: true,
+                                rotationGesturesEnabled: false,
+                                scrollGesturesEnabledDuringRotateOrZoom: false,
+                            }}
+                            markers={[{
+                                id: "1",
+                                coordinates: {
+                                    latitude: place.geometry.location.lat,
+                                    longitude: place.geometry.location.lng,
+                                },
+                                title: place.name,
+                                snippet: place.vicinity,
+                            }]}
+                        />
+                    </ScrollView>
+
+
+            }
+
+
+
+
+
         </View>
 
     )
 }
 
 export default place
+
+
+
+

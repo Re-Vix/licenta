@@ -1,9 +1,9 @@
-import { View, Text, ScrollView, TouchableOpacity, FlatList, Image } from 'react-native'
+import { View, Text, TouchableOpacity, FlatList, Image } from 'react-native'
 import React, { useState, useEffect } from 'react'
 import { getUser } from '@/backend/appwrite'
 import { Ionicons } from '@expo/vector-icons'
 import { useWindowDimensions } from 'react-native'
-import * as Location from 'expo-location';
+
 import { useLocalSearchParams } from 'expo-router'
 import axios from 'axios'
 import { router } from 'expo-router'
@@ -31,8 +31,7 @@ const home = () => {
   const [supermarkets, setSupermarkets] = useState<any>([])
   const [cafes, setCafes] = useState<any>([])
   const [bars, setBars] = useState<any>([])
-
-
+  
   const truncate = (str: string, max: number, len: number) => {
     return str.length > max ? str.substring(0, len) + "..." : str;
   }
@@ -41,7 +40,7 @@ const home = () => {
 
   const goToPlacePage = (place_id: any) => {
     // console.log(place_id);
-    try{
+    try {
       router.push(`/place/${place_id}`)
     }
     catch (err) {
@@ -50,8 +49,33 @@ const home = () => {
   }
 
 
-  const imageWidth = Math.round(width * 0.23);
-  const imageHeight = Math.round(height * 0.11);
+  const imageWidth = Math.round(width * 0.27);
+  const imageHeight = Math.round(height * 0.13);
+
+
+  const ratingStars = (rating: any, size: number) => {
+    let result = []
+    if (rating !== "n/a") {
+      for (let i = 0; i < 5; i++) {
+        if (i < Math.floor(rating)) {
+          result.push(<View className='relative' key={i}>
+            <Ionicons name="star" size={size} color="yellow" />
+            <Ionicons name="star-outline" size={size + 1} color={"black"} className='absolute bottom-0 left-0' />
+          </View>)
+        }
+        else {
+          result.push(<Ionicons name="star-outline" size={size + 1} color={"black"} key={i} />)
+        }
+      }
+      return result
+    }
+    else {
+      return <Text className='text-lg text-center'>Not Rated</Text>
+    }
+  }
+
+
+
 
   const PlaceComponent = ({ place }: any) => {
     const imageURI = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=${place.photos[0].photo_reference}&key=${API_KEY}`
@@ -62,6 +86,14 @@ const home = () => {
         <View className='flex flex-col items-center justify-center gap-1'>
           <Text className='truncate text-center text-xl font-bold'>{truncate(place.name, 8, 8)}</Text>
           <Text className='truncate text-center text-slate-400 font-light text-sm'>{truncate(place.vicinity, 25, 25)}</Text>
+        </View>
+        <View className='flex flex-col gap-1'>
+          <Text className='text-lg text-center'>{place.rating} / 5</Text>
+          <View className='flex flex-row gap-2 items-center justify-center'>
+            {
+              ratingStars(Math.floor(place.rating), 18)
+            }
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -111,17 +143,17 @@ const home = () => {
             case "restaurant":
               setRestaurants(sorted);
               break;
-              
-              case "cafe":
-                setCafes(sorted);
-                break;
-                
-                case "bar":
-                  setBars(sorted);
-                  break;
-                  
-                  case "supermarket":
-                    setSupermarkets(sorted);
+
+            case "cafe":
+              setCafes(sorted);
+              break;
+
+            case "bar":
+              setBars(sorted);
+              break;
+
+            case "supermarket":
+              setSupermarkets(sorted);
               break;
           }
         })
@@ -135,7 +167,7 @@ const home = () => {
   }, [location])
 
 
-  const getFlatListData = (value : string) => {
+  const getFlatListData = (value: string) => {
     switch (value) {
       case "restaurant":
         return restaurants;
@@ -148,19 +180,21 @@ const home = () => {
     }
   }
 
+
+
+
   return (
     <View>
+
       <View className='flex flex-row justify-between items-center mt-6 pb-4 border-b border-gray-300'>
-        <Text className='text-3xl'>Welcome <Text className='font-bold'>{user ? user.name : "Guest"}</Text></Text>
-        <View className='flex flex-row justify-center items-center gap-2'>
-          <TouchableOpacity>
-            <Ionicons name='heart' color={"red"} size={32} className='p-3 bg-slate-100 rounded-3xl border border-slate-300 ' />
-          </TouchableOpacity>
-          <TouchableOpacity>
-            <Ionicons name='search' color={"black"} size={32} className='p-3 bg-slate-100 rounded-3xl border border-slate-300 ' />
-          </TouchableOpacity>
-        </View>
+        <Text className='text-3xl'>Welcome <Text className='font-bold'>{user ? truncate(user.name, 10, 10) : "Guest"}</Text></Text>
+
+        <TouchableOpacity onPress={() => router.navigate("/favorites")}>
+          <Ionicons name='heart' color={"red"} size={32} className='p-3 bg-slate-100 rounded-3xl border border-slate-300 ' />
+        </TouchableOpacity>
       </View>
+
+
       <Text className='text-4xl font-bold text-center mt-6'>Top Places In Your Area</Text>
       <FlatList className='mt-3 flex flex-col mb-36'
         showsVerticalScrollIndicator={false}
@@ -170,13 +204,13 @@ const home = () => {
           <View className='flex flex-col mt-4' key={item.name}>
             <Text className='text-3xl font-bold'>{item.name}</Text>
             <FlatList className='mt-2'
-              style={{ width: width * 0.9, height: height * 0.2 }}
+              style={{ width: width * 0.9, height: height * 0.3 }}
               horizontal
               showsHorizontalScrollIndicator={false}
               data={getFlatListData(item.value)}
               keyExtractor={(item, index) => index.toString()}
               renderItem={({ item }) => (
-                <PlaceComponent place={item} className="p-4" key={item.id}/>
+                <PlaceComponent place={item} className="p-4" key={item.id} />
               )} />
           </View>
         )} />
