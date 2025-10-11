@@ -52,11 +52,11 @@ export default function Index() {
   const currentLocation = JSON.parse(location.toString())
 
   const { width, height } = useWindowDimensions();
+  const [currentCategory, setCurrentCategory] = useState("restaurant")
 
   const BASE_URL = "https://maps.googleapis.com/maps/api/place"
   const API_KEY = "AIzaSyCqrK2cO7ZomMsqNsHQQxJJ5aPquqaS-Qo"
   const [placesNearby, setPlacesNearby] = useState<any>([])
-  const [currentCategory, setCurrentCategory] = useState("restaurant")
 
 
   const nearByPlace = async (long: number, lat: number) => {

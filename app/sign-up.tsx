@@ -1,19 +1,15 @@
-import { View, Text, Image, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView } from "react-native";
 import { useState, useEffect } from "react";
 import { account } from "@/backend/appwrite";
 import { ID } from "react-native-appwrite";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { handleSignInGoogle } from "@/backend/appwrite";
-import { Link } from "expo-router";
-import icons from "@/constants/icons";
 
 const SignUp = () => {
-
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
-  const [showPassword, setShowPassword] = useState(false)
+  const [showPassword, setShowPassword] = useState(false);
 
   const [isNameValid, setIsNameValid] = useState(false);
   const [isEmailValid, setIsEmailValid] = useState(false);
@@ -30,110 +26,158 @@ const SignUp = () => {
   }, [email]);
 
   useEffect(() => {
-    const passwordRegex = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    const passwordRegex =
+      /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
     setIsPasswordValid(passwordRegex.test(password));
   }, [password]);
 
   const handleSignUp = async () => {
     if (!isNameValid) {
-      Alert.alert("Error", "Invalid name!")
-    }
-    else if (!isEmailValid) {
-      Alert.alert("Error", "Invalid email!")
-    }
-    else if (!isPasswordValid) {
-      Alert.alert("Error", "Invalid password!")
+      Alert.alert("Error", "Invalid name!");
+    } else if (!isEmailValid) {
+      Alert.alert("Error", "Invalid email!");
+    } else if (!isPasswordValid) {
+      Alert.alert("Error", "Invalid password!");
     } else {
       try {
         const response = await account.create(ID.unique(), email, password, name);
         console.log(response);
         Alert.alert("Success", "Your account has been created!");
-        setName("")
-        setEmail("")
-        setPassword("")
+        setName("");
+        setEmail("");
+        setPassword("");
         if (response) {
-          router.push('/login')
+          router.push("/login");
         }
       } catch (error: any) {
         console.error(error);
         Alert.alert("Error", error.message);
       }
     }
-
   };
 
   return (
-    <KeyboardAvoidingView className="flex-1 relative items-center gap-8">
-      <TouchableOpacity className='absolute top-12 left-6 bg-white rounded-full p-2' onPress={() => router.navigate("/")}>
-        <Ionicons name='arrow-back' size={33} color="black" />
+    <KeyboardAvoidingView className="flex-1 relative items-center gap-8 bg-white">
+      <TouchableOpacity
+        className="absolute top-12 left-6 bg-white rounded-full p-2 z-10"
+        onPress={() => router.navigate("/")}
+      >
+        <Ionicons name="arrow-back" size={33} color="black" />
       </TouchableOpacity>
-      <View className='flex flex-col gap-2 top-20 mt-8'>
-        <Text className='text-[#424242] text-[40px] text-center'>Welcome</Text>
-        <Text className='text-[#9D9D9D] text-[18px] text-center'>Sign in to start</Text>
-      </View>
 
-      <Text className='mt-20 text-[18px]'>Already have an account?<Link className='text-red-400 text-[18px]' href={'/sign-up'}> Login!</Link></Text>
-
-
-      <View className='bg-red-400 w-full h-[55vh] rounded-t-[24px] absolute bottom-0 flex items-center gap-6'>
-
-        <View className="relative w-[90%] mt-24">
+      <View className="bg-red-400 w-full rounded-b-[24px] flex items-center gap-6 pb-10 pt-32">
+        <View className="relative w-[90%]">
           <TextInput
-            className="border-b-2 border-white rounded-md px-4 py-5 w-full text-white  text-[18px]"
+            className="border-b-2 border-white rounded-md px-4 py-5 w-full text-white text-[18px]"
             placeholder="Username..."
+            placeholderTextColor="#e5e5e5"
             value={name}
             onChangeText={setName}
           />
-          {
-            isNameValid ?
-              <Ionicons className="absolute top-5 right-5" color="green" name="checkmark" size={24} /> :
-              <Ionicons className="absolute top-5 right-5" color="white" name="close" size={24} />
-          }
+          {isNameValid ? (
+            <Ionicons
+              className="absolute top-5 right-5"
+              color="green"
+              name="checkmark"
+              size={24}
+            />
+          ) : (
+            <Ionicons
+              className="absolute top-5 right-5"
+              color="white"
+              name="close"
+              size={24}
+            />
+          )}
         </View>
-
 
         <View className="relative w-[90%]">
           <TextInput
-            className="border-b-2 border-white rounded-md px-4 py-5 w-full text-white  text-[18px]"
+            className="border-b-2 border-white rounded-md px-4 py-5 w-full text-white text-[18px]"
             placeholder="Email..."
+            placeholderTextColor="#e5e5e5"
             value={email}
             onChangeText={setEmail}
           />
-          {
-            isEmailValid ?
-              <Ionicons className="absolute top-5 right-5" color="green" name="checkmark" size={24} /> :
-              <Ionicons className="absolute top-5 right-5" color="white" name="close" size={24} />
-          }
+          {isEmailValid ? (
+            <Ionicons
+              className="absolute top-5 right-5"
+              color="green"
+              name="checkmark"
+              size={24}
+            />
+          ) : (
+            <Ionicons
+              className="absolute top-5 right-5"
+              color="white"
+              name="close"
+              size={24}
+            />
+          )}
         </View>
 
         <View className="relative w-[90%]">
           <TextInput
-            className="border-b-2 border-white rounded-md px-4 py-5 w-full text-white  text-[18px]"
+            className="border-b-2 border-white rounded-md px-4 py-5 w-full text-white text-[18px]"
             placeholder="Password..."
+            placeholderTextColor="#e5e5e5"
             secureTextEntry={!showPassword}
             value={password}
             onChangeText={setPassword}
           />
-          {
-            isPasswordValid ?
-              <Ionicons className="absolute top-5 right-5" color="green" name="checkmark" size={24} /> :
-              <Ionicons className="absolute top-5 right-5" color="white" name="close" size={24} />
-          }
-          <TouchableOpacity className="absolute top-5 right-16" onPress={() => setShowPassword(!showPassword)}>
-            {
-              showPassword ?
-                <Ionicons name="eye-outline" size={24} color="white" /> :
-                <Ionicons name="eye-off-outline" size={24} color="white" />
-            }
+          {isPasswordValid ? (
+            <Ionicons
+              className="absolute top-5 right-5"
+              color="green"
+              name="checkmark"
+              size={24}
+            />
+          ) : (
+            <Ionicons
+              className="absolute top-5 right-5"
+              color="white"
+              name="close"
+              size={24}
+            />
+          )}
+          <TouchableOpacity
+            className="absolute top-5 right-16"
+            onPress={() => setShowPassword(!showPassword)}
+          >
+            {showPassword ? (
+              <Ionicons name="eye-outline" size={24} color="white" />
+            ) : (
+              <Ionicons name="eye-off-outline" size={24} color="white" />
+            )}
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity
-          className={`${isNameValid && isEmailValid && isPasswordValid ? "bg-white" : "bg-gray-400"} px-7 rounded-full py-4 w-[90%] mt-10`}
+          className={`${
+            isNameValid && isEmailValid && isPasswordValid
+              ? "bg-white"
+              : "bg-gray-400"
+          } px-7 rounded-full py-4 w-[90%] mt-6`}
           onPress={handleSignUp}
           disabled={!isEmailValid || !isNameValid || !isPasswordValid}
         >
-          <Text className="text-red-400 text-2xl font-extrabold text-center">Create Account</Text>
+          <Text className="text-red-400 text-2xl font-extrabold text-center">
+            Create Account
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <View className="flex flex-col gap-2 mt-24">
+        <Text className="text-[#424242] text-[40px] text-center">Welcome</Text>
+        <Text className="text-[#9D9D9D] text-[18px] text-center">
+          Sign up to start
+        </Text>
+      </View>
+
+      <View className="flex flex-row gap-1 items-center mt-6">
+        <Text className="text-[18px]">Already have an account? </Text>
+        <TouchableOpacity onPress={() => router.push("/login")}>
+          <Text className="text-red-400 text-[18px]">Login!</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

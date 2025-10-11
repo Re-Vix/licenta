@@ -20,8 +20,8 @@ export const favoritesCollectionId = "68ad8be000337a46ea9f"
 export async function handleSignInGoogle() {
     try {
         const deepLink = new URL(makeRedirectUri({ preferLocalhost: true }));
-        const scheme = `${deepLink.protocol}//`; // e.g. 'exp://' or 'appwrite-callback-<PROJECT_ID>://'
-        console.log(deepLink + " " + scheme);
+        const scheme = `${deepLink.protocol}//`; 
+        // console.log(deepLink + " " + scheme);
         // Start OAuth flow
         const loginUrl = await account.createOAuth2Token(
             OAuthProvider.Google,

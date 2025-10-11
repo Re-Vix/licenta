@@ -31,7 +31,7 @@ export default function TabsLayout() {
 
 
     if (errorMsg) {
-        return <Text className="text-center text-3xl font-bold text-red-600 mt-12">{errorMsg}</Text>
+        return <Text className="text-center text-3xl font-bold text-red-600 mt-12 px-3">{errorMsg}</Text>
     }
 
     if (!location) {

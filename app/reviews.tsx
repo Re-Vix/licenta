@@ -170,7 +170,7 @@ const reviews = () => {
                     >
                         {
                             reviews.map((review: any) => (
-                                <ReviewComponent review={review} key={review.place_id} />
+                                <ReviewComponent review={review} key={review.$id} />
                             ))
                         }
                     </ScrollView>

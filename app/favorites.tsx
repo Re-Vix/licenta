@@ -67,6 +67,7 @@ const favorites = () => {
 
     useEffect(() => {
         const fetchPlaces = async () => {
+            setPlaces([])
             try {
                 favorites.map(async (review: any) => {
                     const response = await axios.get("https://maps.googleapis.com/maps/api/place/details/json?place_id=" + review.place_id + "&key=" + API_KEY)

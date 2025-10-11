@@ -18,9 +18,6 @@ const place = () => {
     const [photos, setPhotos] = useState<any>([])
     const [place, setPlace] = useState<any | null>(null)
     const API_KEY = "AIzaSyCqrK2cO7ZomMsqNsHQQxJJ5aPquqaS-Qo"
-    const [isFavorite, setIsFavorite] = useState(false)
-    const [favoriteId, setFavoriteId] = useState("")
-    const [accountId, setAccountId] = useState("")
 
     const truncate = (str: string, max: number, len: number) => {
         return str.length > max ? str.substring(0, len) + "..." : str;
@@ -196,6 +193,10 @@ const place = () => {
 
     //  Favorites
 
+    const [isFavorite, setIsFavorite] = useState(false)
+    const [favoriteId, setFavoriteId] = useState("")
+    const [accountId, setAccountId] = useState("")
+
     useEffect(() => {
         const fetchAccount = async () => {
             const user = await account.get();
@@ -259,6 +260,7 @@ const place = () => {
     }
 
 
+    console.log(photos);
 
 
     if (!place) return <Text>Loading...</Text>

@@ -31,7 +31,7 @@ const home = () => {
   const [supermarkets, setSupermarkets] = useState<any>([])
   const [cafes, setCafes] = useState<any>([])
   const [bars, setBars] = useState<any>([])
-  
+
   const truncate = (str: string, max: number, len: number) => {
     return str.length > max ? str.substring(0, len) + "..." : str;
   }
@@ -79,7 +79,7 @@ const home = () => {
 
   const PlaceComponent = ({ place }: any) => {
     const imageURI = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=${place.photos[0].photo_reference}&key=${API_KEY}`
-
+    // console.log(place);
     return (
       <TouchableOpacity className="h-full rounded-lg border border-black px-4 py-2 mx-2 truncate flex flex-col items-center justify-between" style={{ width: width * 0.35 }} onPress={() => goToPlacePage(place.place_id)}>
         <Image style={{ width: imageWidth, height: imageHeight }} source={{ uri: imageURI }} />
@@ -90,15 +90,12 @@ const home = () => {
         <View className='flex flex-col gap-1'>
           <Text className='text-lg text-center'>{place.rating} / 5</Text>
           <View className='flex flex-row gap-2 items-center justify-center'>
-            {
-              ratingStars(Math.floor(place.rating), 18)
-            }
+            {ratingStars(place.rating, 20)}
           </View>
         </View>
       </TouchableOpacity>
-    );
+    )
   }
-
 
 
   useEffect(() => {
@@ -114,6 +111,10 @@ const home = () => {
 
   useEffect(() => {
     const getPlaces = async () => {
+      setRestaurants([])
+      setBars([])
+      setCafes([])
+      setSupermarkets([])
       try {
         categories.forEach(async (category) => {
           const response = await axios.get('https://maps.googleapis.com/maps/api/place/nearbysearch/json', {
@@ -137,8 +138,6 @@ const home = () => {
             .sort((a: any, b: any) => b.rating - a.rating)
             .slice(0, 6);
 
-
-          // console.log(sorted);
           switch (category.value) {
             case "restaurant":
               setRestaurants(sorted);
@@ -181,8 +180,6 @@ const home = () => {
   }
 
 
-
-
   return (
     <View>
 
@@ -200,20 +197,26 @@ const home = () => {
         showsVerticalScrollIndicator={false}
         data={categories}
         keyExtractor={(item, index) => index.toString()}
-        renderItem={({ item }) => (
-          <View className='flex flex-col mt-4' key={item.name}>
-            <Text className='text-3xl font-bold'>{item.name}</Text>
-            <FlatList className='mt-2'
-              style={{ width: width * 0.9, height: height * 0.3 }}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              data={getFlatListData(item.value)}
-              keyExtractor={(item, index) => index.toString()}
-              renderItem={({ item }) => (
-                <PlaceComponent place={item} className="p-4" key={item.id} />
-              )} />
-          </View>
-        )} />
+        renderItem={({ item }) => {
+
+          // console.log(item);
+          return (
+            <View className='flex flex-col mt-4' key={item.name}>
+              <Text className='text-3xl font-bold'>{item.name}</Text>
+              <FlatList className='mt-2'
+                style={{ width: width * 0.9, height: height * 0.3 }}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                data={getFlatListData(item.value)}
+                keyExtractor={(item, index) => index.toString()}
+                renderItem={({ item }) => {
+                  return (
+                    <PlaceComponent place={item} className="p-4" key={item.id} />
+                  )
+                }} />
+            </View>
+          )
+        }} />
     </View>
   )
 
